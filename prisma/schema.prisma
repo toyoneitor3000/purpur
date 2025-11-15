@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  creator   Creator?
+  orders    Order[] // A user can have many orders
+}
+
+model Creator {
+  id              String  @id @default(cuid())
+  user            User    @relation(fields: [userId], references: [id])
+  userId          String  @unique // Foreign key to User
+  stripeAccountId String  @unique // For Stripe Connect payouts
+  bio             String?
+  designs         Design[] // A creator can have many designs
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Design {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  imageUrl    String
+  creator     Creator  @relation(fields: [creatorId], references: [id])
+  creatorId   String   // Foreign key to Creator
+  products    Product[] // A design can be used in many products
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Product {
+  id           String      @id @default(cuid())
+  name         String
+  description  String?
+  price        Float // Price in a decimal format
+  design       Design      @relation(fields: [designId], references: [id])
+  designId     String // Foreign key to Design
+  orderItems   OrderItem[] // A product can be in many order items
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  user        User        @relation(fields: [userId], references: [id])
+  userId      String      // Foreign key to User
+  totalAmount Float
+  status      String      @default("PENDING") // e.g., PENDING, PAID, SHIPPED
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model OrderItem {
+  id              String  @id @default(cuid())
+  order           Order   @relation(fields: [orderId], references: [id])
+  orderId         String  // Foreign key to Order
+  product         Product @relation(fields: [productId], references: [id])
+  productId       String  // Foreign key to Product
+  quantity        Int
+  priceAtPurchase Float
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
